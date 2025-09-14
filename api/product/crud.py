@@ -1,7 +1,7 @@
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy import select
 from core.models import Product
-from .schemas import ProductCreate
+from .schemas import ProductCreate, ProductUpdate
 
 
 async def create_product(session:AsyncSession,product_in:ProductCreate)->Product:
@@ -25,3 +25,20 @@ async def get_by_id(id:int, session:AsyncSession)->Product|None:
     product = res.scalars().first()
     
     return product
+
+
+async def update(session:AsyncSession,id:int, product_update:ProductUpdate):
+    stmt = select(Product).where(Product.id==id)
+    res = await session.execute(statement=stmt)
+    product = res.scalars().first()
+    if product is None:
+        await session.rollback()
+        return None  
+    
+    for name,value in product_update.model_dump().items():
+        setattr(product, name, value)
+        
+        
+    await session.commit()
+    return product
+        

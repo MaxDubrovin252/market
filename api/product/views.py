@@ -2,7 +2,7 @@ from fastapi import APIRouter, Depends, Path, HTTPException
 from typing import Annotated
 from sqlalchemy.ext.asyncio import AsyncSession
 from core.models import db_helper
-from .schemas import ProductCreate
+from .schemas import ProductCreate, ProductUpdate
 from . import crud
 
 router = APIRouter(prefix="/products")
@@ -22,3 +22,11 @@ async def get_product(product_id:Annotated[int,Path(ge=1)], session:AsyncSession
 @router.get("/")
 async def get_products(session:AsyncSession=Depends(db_helper.session_dependencies)):
     return await crud.get_all(session=session)
+
+
+@router.patch("/{product_id}")
+async def update_product(product_id:Annotated[int,Path(ge=1)], product_update:ProductUpdate, session:AsyncSession = Depends(db_helper.session_dependencies)):
+    prod = await crud.update(session=session, id=product_id, product_update=product_update)
+    if prod is None:
+        raise HTTPException(status_code=404,detail="product cannot update")
+    return {"new product":prod}
