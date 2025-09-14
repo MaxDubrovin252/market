@@ -42,3 +42,15 @@ async def update(session:AsyncSession,id:int, product_update:ProductUpdate):
     await session.commit()
     return product
         
+async def delete(session:AsyncSession, id:int)->bool:
+    stmt = select(Product).where(Product.id==id)
+    res = await session.execute(statement=stmt)
+    product = res.scalars().first()
+    if product is None:
+        return False
+    await session.delete(product)
+    await session.commit()
+    return True
+    
+    
+    

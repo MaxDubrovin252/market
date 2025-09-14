@@ -30,3 +30,10 @@ async def update_product(product_id:Annotated[int,Path(ge=1)], product_update:Pr
     if prod is None:
         raise HTTPException(status_code=404,detail="product cannot update")
     return {"new product":prod}
+
+@router.delete("/{product_id}")
+async def delete_product(product_id:Annotated[int,Path(ge=1)], session:AsyncSession = Depends(db_helper.session_dependencies)):
+    status = await crud.delete(session=session, id=product_id)
+    if status is False:
+        raise HTTPException(status_code=404, detail="not found your product")
+    return {"status":status}
