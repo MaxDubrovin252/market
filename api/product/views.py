@@ -1,4 +1,5 @@
-from fastapi import APIRouter, Depends
+from fastapi import APIRouter, Depends, Path, HTTPException
+from typing import Annotated
 from sqlalchemy.ext.asyncio import AsyncSession
 from core.models import db_helper
 from .schemas import ProductCreate
@@ -8,5 +9,16 @@ router = APIRouter(prefix="/products")
 
 @router.post("/")
 async def create_product(product:ProductCreate, session:AsyncSession = Depends(db_helper.session_dependencies)):
-    return await crud.create_product(session=session, product_in=product)
+    product_id = await crud.create_product(session=session, product_in=product)
+    return {"id":product_id}
 
+@router.get("/{product_id}")
+async def get_product(product_id:Annotated[int,Path(ge=1)], session:AsyncSession = Depends(db_helper.session_dependencies)):
+    product = await crud.get_by_id(session=session, id=product_id)
+    if product is None:
+        raise HTTPException(status_code=404, detail=f"product with id:{product_id} not found")
+    return product
+
+@router.get("/")
+async def get_products(session:AsyncSession=Depends(db_helper.session_dependencies)):
+    return await crud.get_all(session=session)
